@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal - Cricket Ground Management</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        header h1 { font-size: 1.8em; }
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .refresh-btn, .logout-btn {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .refresh-btn:hover, .logout-btn:hover {
+            background: white;
+            color: #667eea;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .tab-btn:hover {
+            border-color: #667eea;
+        }
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-section select, .filter-section input {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+        }
+
+        .bookings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .bookings-table th {
+            background: #f0f0f0;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #ddd;
+            font-size: 0.9em;
+        }
+        .bookings-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+        }
+        .bookings-table tr:hover {
+            background: #f9f9f9;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        .status-requested { background: #ffc107; color: #333; }
+        .status-payment-pending { background: #fd7e14; color: white; }
+        .status-approved { background: #28a745; color: white; }
+        .status-denied { background: #dc3545; color: white; }
+        .status-cancelled { background: #6c757d; color: white; }
+
+        .payment-status {
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.8em;
+        }
+        .payment-pending { background: #ffe5e5; color: #c00; }
+        .payment-received { background: #e5ffe5; color: #060; }
+
+        .actions {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8em;
+            transition: all 0.3s;
+        }
+        .btn-approve {
+            background: #28a745;
+            color: white;
+        }
+        .btn-approve:hover {
+            background: #218838;
+        }
+        .btn-deny {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-deny:hover {
+            background: #c82333;
+        }
+        .btn-payment {
+            background: #667eea;
+            color: white;
+        }
+        .btn-payment:hover {
+            background: #5568d3;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.95em;
+        }
+        .detail-row strong {
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #333;
+        }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+            font-family: inherit;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            background: #5568d3;
+        }
+        .btn-cancel {
+            background: #6c757d;
+        }
+        .btn-cancel:hover {
+            background: #5a6268;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+
+        .toggle-setting {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        .toggle-label {
+            flex: 1;
+            font-weight: 600;
+        }
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .toggle-switch.active {
+            background: #28a745;
+        }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+        }
+        .toggle-switch.active::after {
+            left: 22px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .success-message, .error-message {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .success-message {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error-message {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .success-message.show, .error-message.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .bookings-table {
+                font-size: 0.8em;
+            }
+            .bookings-table th, .bookings-table td {
+                padding: 8px;
+            }
+            .action-btn {
+                padding: 4px 8px;
+                font-size: 0.7em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🛡️ Admin Portal</h1>
+        <div class="header-actions">
+            <button class="refresh-btn" onclick="refreshAllData()">🔄 Refresh</button>
+            <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('booking-requests')">📋 Booking Requests</button>
+            <button class="tab-btn" onclick="switchTab('all-bookings')">📅 All Bookings</button>
+            <button class="tab-btn" onclick="switchTab('payment-settings')">💰 Payment Settings</button>
+            <button class="tab-btn" onclick="switchTab('booking-settings')">⚙️ Booking Settings</button>
+        </div>
+
+        <!-- BOOKING REQUESTS TAB -->
+        <div id="booking-requests" class="tab-content active">
+            <div class="card">
+                <h2>📋 Pending Booking Requests</h2>
+                <div class="filter-section">
+                    <button class="btn" onclick="filterByStatus('Requested')">All Pending</button>
+                    <button class="btn btn-cancel" onclick="filterByStatus('')">All Bookings</button>
+                </div>
+                <div id="requestsMessage" class="empty-state">Loading requests...</div>
+                <table class="bookings-table" id="requestsTable" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Requester</th>
+                            <th>Ground</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ALL BOOKINGS TAB -->
+        <div id="all-bookings" class="tab-content">
+            <div class="card">
+                <h2>📅 All Bookings</h2>
+                <div id="allBookingsMessage" class="empty-state">Loading bookings...</div>
+                <table class="bookings-table" id="allBookingsTable" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Requester</th>
+                            <th>Ground</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="allBookingsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PAYMENT SETTINGS TAB -->
+        <div id="payment-settings" class="tab-content">
+            <div class="card">
+                <h2>💰 Payment Settings</h2>
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <select id="paymentMethod" onchange="updatePaymentMethod()">
+                        <option value="Zelle">Zelle</option>
+                        <option value="Venmo">Venmo</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div id="zelleSettings">
+                    <div class="form-group">
+                        <label>Zelle Recipient Name</label>
+                        <input type="text" id="zelleName" placeholder="Cricket Organizer">
+                    </div>
+                    <div class="form-group">
+                        <label>Zelle Phone/Email</label>
+                        <input type="text" id="zellePhone" placeholder="972-555-1234">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Payment Instructions (shown to users)</label>
+                    <textarea id="paymentInstructions" placeholder="Include Team Name + Date + Ground in memo"></textarea>
+                </div>
+
+                <button class="btn" onclick="savePaymentSettings()">💾 Save Payment Settings</button>
+                <div id="settingsMessage"></div>
+            </div>
+        </div>
+
+        <!-- BOOKING SETTINGS TAB -->
+        <div id="booking-settings" class="tab-content">
+            <div class="card">
+                <h2>⚙️ Booking Settings</h2>
+                
+                <div class="toggle-setting">
+                    <div class="toggle-label">Allow Public Booking Requests</div>
+                    <div class="toggle-switch" id="publicBookingToggle" onclick="togglePublicBooking()"></div>
+                </div>
+
+                <p style="color: #666; margin-top: 20px;">
+                    When enabled: Users can submit booking requests through the public portal.<br>
+                    When disabled: Only admin can create bookings.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- DETAIL MODAL -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <h2>Booking Details</h2>
+            <div id="detailsContent"></div>
+        </div>
+    </div>
+
+    <!-- APPROVE MODAL -->
+    <div id="approveModal" class="modal">
+        <div class="modal-content">
+            <h2>Approve Booking</h2>
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                    <input type="checkbox" id="paymentReceived">
+                    <span>Payment Received?</span>
+                </label>
+            </div>
+            <div class="form-group">
+                <label>Admin Notes (optional)</label>
+                <textarea id="approveNotes" placeholder="e.g., Payment received via Zelle at 2:30 PM"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeModal('approveModal')">Cancel</button>
+                <button class="btn btn-approve" onclick="confirmApprove()">✓ Approve</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DENY MODAL -->
+    <div id="denyModal" class="modal">
+        <div class="modal-content">
+            <h2>Deny Booking</h2>
+            <div class="form-group">
+                <label>Reason for Denial</label>
+                <textarea id="denyReason" placeholder="e.g., Slot not available, duplicate booking..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeModal('denyModal')">Cancel</button>
+                <button class="btn btn-deny" onclick="confirmDeny()">✕ Deny</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAYMENT RECEIVED MODAL -->
+    <div id="paymentModal" class="modal">
+        <div class="modal-content">
+            <h2>Mark Payment Received</h2>
+            <div class="form-group">
+                <label>Payment Method</label>
+                <select id="paymentMethodField">
+                    <option value="Zelle">Zelle</option>
+                    <option value="Venmo">Venmo</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Payment Notes (optional)</label>
+                <input type="text" id="paymentNotesField" placeholder="e.g., Received Tuesday afternoon">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeModal('paymentModal')">Cancel</button>
+                <button class="btn" onclick="confirmPaymentReceived()">✓ Mark Received</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allBookings = [];
+        let currentBookingId = null;
+        let currentStatusFilter = 'Requested';
+
+        async function loadBookings() {
+            try {
+                const res = await fetch('/api/admin/bookings');
+                allBookings = await res.json();
+                displayBookings('Requested');
+                displayAllBookings();
+            } catch (err) {
+                console.error('Error loading bookings:', err);
+            }
+        }
+
+        function displayBookings(statusFilter) {
+            // Filter by status if specified
+            const filtered = statusFilter ? allBookings.filter(b => b.status === statusFilter) : allBookings;
+
+            if (filtered.length === 0) {
+                document.getElementById('requestsMessage').innerText = `No ${statusFilter.toLowerCase()} bookings found.`;
+                document.getElementById('requestsTable').style.display = 'none';
+                return;
+            }
+
+            const tbody = document.getElementById('requestsBody');
+            tbody.innerHTML = filtered.map(b => {
+                const statusClass = `status-${b.status.toLowerCase().replace(/ /g, '-')}`;
+                const paymentClass = `payment-${b.payment_status.toLowerCase().replace(/ /g, '-')}`;
+                return `
+                    <tr>
+                        <td>#${b.id}</td>
+                        <td>
+                            <strong>${b.user_name}</strong><br>
+                            <small>${b.user_email}<br>${b.user_phone}</small>
+                        </td>
+                        <td>${b.ground_name}</td>
+                        <td>${b.date}</td>
+                        <td>${b.time_start} - ${b.time_end}</td>
+                        <td><strong>$${b.price}</strong></td>
+                        <td><span class="status-badge ${statusClass}">${b.status}</span></td>
+                        <td><span class="payment-status ${paymentClass}">${b.payment_status}</span></td>
+                        <td>
+                            <div class="actions">
+                                <button class="action-btn" onclick="showDetails(${b.id})">👁</button>
+                                <button class="action-btn btn-payment" onclick="markPaymentModal(${b.id})">💰</button>
+                                ${b.status === 'Requested' ? `
+                                    <button class="action-btn btn-approve" onclick="approveModal(${b.id})">✓</button>
+                                    <button class="action-btn btn-deny" onclick="denyModal(${b.id})">✕</button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('requestsMessage').style.display = 'none';
+            document.getElementById('requestsTable').style.display = 'table';
+        }
+
+        function displayAllBookings() {
+            if (allBookings.length === 0) {
+                document.getElementById('allBookingsMessage').innerText = 'No bookings found.';
+                document.getElementById('allBookingsTable').style.display = 'none';
+                return;
+            }
+
+            const tbody = document.getElementById('allBookingsBody');
+            tbody.innerHTML = allBookings.map(b => {
+                const statusClass = `status-${b.status.toLowerCase().replace(/ /g, '-')}`;
+                const paymentClass = `payment-${b.payment_status.toLowerCase().replace(/ /g, '-')}`;
+                return `
+                    <tr>
+                        <td>#${b.id}</td>
+                        <td>
+                            <strong>${b.user_name}</strong><br>
+                            <small>${b.user_email}</small>
+                        </td>
+                        <td>${b.ground_name}</td>
+                        <td>${b.date}</td>
+                        <td>${b.time_start} - ${b.time_end}</td>
+                        <td><strong>$${b.price}</strong></td>
+                        <td><span class="status-badge ${statusClass}">${b.status}</span></td>
+                        <td><span class="payment-status ${paymentClass}">${b.payment_status}</span></td>
+                        <td><button class="action-btn" onclick="showDetails(${b.id})">👁</button></td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('allBookingsMessage').style.display = 'none';
+            document.getElementById('allBookingsTable').style.display = 'table';
+        }
+
+        function showDetails(id) {
+            const booking = allBookings.find(b => b.id === id);
+            if (!booking) return;
+
+            const html = `
+                <div class="detail-row">
+                    <strong>Booking ID:</strong>
+                    <span>#${booking.id}</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Requester Name:</strong>
+                    <span>${booking.user_name}</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Email:</strong>
+                    <span>${booking.user_email}</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Phone:</strong>
+                    <span>${booking.user_phone}</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Ground:</strong>
+                    <span>${booking.ground_name}</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Date:</strong>
+                    <span>${booking.date}</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Time:</strong>
+                    <span>${booking.time_start} - ${booking.time_end}</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Duration:</strong>
+                    <span>${booking.duration_hours} hours</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Price:</strong>
+                    <span>$${booking.price}</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Status:</strong>
+                    <span class="status-badge status-${booking.status.toLowerCase().replace(/ /g, '-')}">${booking.status}</span>
+                </div>
+                <div class="detail-row">
+                    <strong>Payment Status:</strong>
+                    <span class="payment-status payment-${booking.payment_status.toLowerCase().replace(/ /g, '-')}">${booking.payment_status}</span>
+                </div>
+                ${booking.payment_method ? `<div class="detail-row">
+                    <strong>Payment Method:</strong>
+                    <span>${booking.payment_method}</span>
+                </div>` : ''}
+                ${booking.admin_review_notes ? `<div class="detail-row">
+                    <strong>Admin Notes:</strong>
+                    <span>${booking.admin_review_notes}</span>
+                </div>` : ''}
+                <div class="detail-row">
+                    <strong>Requested:</strong>
+                    <span>${new Date(booking.created_at).toLocaleString()}</span>
+                </div>
+            `;
+
+            document.getElementById('detailsContent').innerHTML = html;
+            document.getElementById('detailModal').classList.add('show');
+        }
+
+        function approveModal(id) {
+            currentBookingId = id;
+            document.getElementById('paymentReceived').checked = false;
+            document.getElementById('approveNotes').value = '';
+            document.getElementById('approveModal').classList.add('show');
+        }
+
+        async function confirmApprove() {
+            const paymentReceived = document.getElementById('paymentReceived').checked;
+            const adminNotes = document.getElementById('approveNotes').value;
+
+            try {
+                const res = await fetch(`/api/admin/bookings/${currentBookingId}/approve`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ payment_received: paymentReceived, admin_notes: adminNotes })
+                });
+
+                if (res.ok) {
+                    alert('Booking approved! Confirmation email sent to user.');
+                    closeModal('approveModal');
+                    loadBookings();
+                } else {
+                    alert('Error approving booking');
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        function denyModal(id) {
+            currentBookingId = id;
+            document.getElementById('denyReason').value = '';
+            document.getElementById('denyModal').classList.add('show');
+        }
+
+        async function confirmDeny() {
+            const reason = document.getElementById('denyReason').value;
+
+            try {
+                const res = await fetch(`/api/admin/bookings/${currentBookingId}/deny`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason })
+                });
+
+                if (res.ok) {
+                    alert('Booking denied. Notification sent to user.');
+                    closeModal('denyModal');
+                    loadBookings();
+                } else {
+                    alert('Error denying booking');
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        function markPaymentModal(id) {
+            currentBookingId = id;
+            document.getElementById('paymentMethodField').value = 'Zelle';
+            document.getElementById('paymentNotesField').value = '';
+            document.getElementById('paymentModal').classList.add('show');
+        }
+
+        async function confirmPaymentReceived() {
+            const method = document.getElementById('paymentMethodField').value;
+            const notes = document.getElementById('paymentNotesField').value;
+
+            try {
+                const res = await fetch(`/api/admin/bookings/${currentBookingId}/mark-payment`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ payment_method: method, payment_notes: notes })
+                });
+
+                if (res.ok) {
+                    alert('Payment marked as received!');
+                    closeModal('paymentModal');
+                    loadBookings();
+                } else {
+                    alert('Error marking payment');
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        }
+
+        async function loadPaymentSettings() {
+            try {
+                const res = await fetch('/api/admin/payment-settings');
+                const settings = await res.json();
+                
+                document.getElementById('paymentMethod').value = settings.method || 'Zelle';
+                document.getElementById('zelleName').value = settings.zelle_name || '';
+                document.getElementById('zellePhone').value = settings.zelle_phone || '';
+                document.getElementById('paymentInstructions').value = settings.payment_instructions || '';
+            } catch (err) {
+                console.error('Error loading payment settings:', err);
+            }
+        }
+
+        function updatePaymentMethod() {
+            const method = document.getElementById('paymentMethod').value;
+            document.getElementById('zelleSettings').style.display = method === 'Zelle' ? 'block' : 'none';
+        }
+
+        async function savePaymentSettings() {
+            const settings = {
+                method: document.getElementById('paymentMethod').value,
+                zelle_name: document.getElementById('zelleName').value,
+                zelle_phone: document.getElementById('zellePhone').value,
+                payment_instructions: document.getElementById('paymentInstructions').value
+            };
+
+            try {
+                const res = await fetch('/api/admin/payment-settings', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(settings)
+                });
+
+                if (res.ok) {
+                    showMessage('settingsMessage', 'Settings saved!', 'success');
+                } else {
+                    showMessage('settingsMessage', 'Error saving settings', 'error');
+                }
+            } catch (err) {
+                showMessage('settingsMessage', 'Error: ' + err.message, 'error');
+            }
+        }
+
+        async function loadBookingSettings() {
+            try {
+                const res = await fetch('/api/admin/booking-settings');
+                const settings = await res.json();
+                
+                const toggle = document.getElementById('publicBookingToggle');
+                if (settings.allow_public_booking === 1) {
+                    toggle.classList.add('active');
+                } else {
+                    toggle.classList.remove('active');
+                }
+            } catch (err) {
+                console.error('Error loading booking settings:', err);
+            }
+        }
+
+        async function togglePublicBooking() {
+            const toggle = document.getElementById('publicBookingToggle');
+            const newValue = !toggle.classList.contains('active');
+
+            try {
+                const res = await fetch(`/api/admin/booking-settings/public-booking/${newValue}`, {
+                    method: 'PUT'
+                });
+
+                if (res.ok) {
+                    if (newValue) {
+                        toggle.classList.add('active');
+                    } else {
+                        toggle.classList.remove('active');
+                    }
+                }
+            } catch (err) {
+                alert('Error toggling setting');
+            }
+        }
+
+        function showMessage(elementId, message, type) {
+            const el = document.getElementById(elementId);
+            el.textContent = message;
+            el.className = type + '-message show';
+            setTimeout(() => {
+                el.classList.remove('show');
+            }, 3000);
+        }
+
+        function filterByStatus(status) {
+            currentStatusFilter = status;
+            displayBookings(status);
+        }
+
+        function refreshAllData() {
+            loadBookings();
+            loadPaymentSettings();
+            loadBookingSettings();
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+
+            if (tab === 'payment-settings') {
+                loadPaymentSettings();
+            } else if (tab === 'booking-settings') {
+                loadBookingSettings();
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function logout() {
+            if (confirm('Logout from admin portal?')) {
+                window.location.href = '/';
+            }
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            loadBookings();
+            loadPaymentSettings();
+            loadBookingSettings();
+            updatePaymentMethod();
+
+            // Auto-refresh every 30 seconds
+            setInterval(() => {
+                if (document.getElementById('booking-requests').classList.contains('active')) {
+                    loadBookings();
+                }
+            }, 30000);
+        });
+
+        // Close modals on Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal').forEach(m => m.classList.remove('show'));
+            }
+        });
+
+        // Close modals on outside click
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('show');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
